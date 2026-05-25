@@ -14,11 +14,13 @@ import org.serpent.timer_front.ui.common.Loading
 import org.serpent.timer_front.ui.todo.TodoListScreen
 import org.serpent.timer_front.ui.calendar.CalendarScreen
 import org.serpent.timer_front.ui.focus.FocusScreen
+import org.serpent.timer_front.ui.checkin.CheckInScreen
 import org.serpent.timer_front.ui.settings.SettingsScreen
 
 sealed class HomeTab(val title: String, val icon: ImageVector) {
     data object Todo : HomeTab("待办", Icons.Default.ListAlt)
     data object Focus : HomeTab("专注", Icons.Default.Timer)
+    data object CheckIn : HomeTab("打卡", Icons.Default.CheckCircle)
     data object Settings : HomeTab("设置", Icons.Default.Settings)
 }
 
@@ -53,7 +55,7 @@ fun HomeScreen(
         Scaffold(
             bottomBar = {
                 NavigationBar {
-                    val tabs = listOf(HomeTab.Todo, HomeTab.Focus, HomeTab.Settings)
+                    val tabs = listOf(HomeTab.Todo, HomeTab.CheckIn, HomeTab.Focus, HomeTab.Settings)
                     tabs.forEach { tab ->
                         NavigationBarItem(
                             icon = { Icon(tab.icon, contentDescription = tab.title) },
@@ -81,6 +83,7 @@ fun HomeScreen(
                     HomeTab.Focus -> FocusScreen(
                         onNavigateBack = { /* 已经在 Tab 中，不需要返回 */ }
                     )
+                    HomeTab.CheckIn -> CheckInScreen()
                     HomeTab.Settings -> SettingsScreen(
                         onNavigateBack = { /* 已经在 Tab 中，不需要返回 */ },
                         onLogout = onLogout
