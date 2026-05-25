@@ -10,8 +10,8 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,12 +33,15 @@ import com.kizitonwose.calendar.core.minusMonths
 import com.kizitonwose.calendar.core.plusMonths
 import kotlinx.coroutines.launch
 import kotlinx.datetime.*
-import org.serpent.timer_front.checkin.CheckInService
 import org.serpent.timer_front.checkin.entity.CheckInRecord
 import org.serpent.timer_front.checkin.entity.CheckInTask
 import org.serpent.timer_front.checkin.impl.CheckInServiceImpl
 import org.serpent.timer_front.ui.common.Loading
 import kotlin.time.Clock;
+
+private val SoftCorner = RoundedCornerShape(20.dp)
+private val SmallCorner = RoundedCornerShape(14.dp)
+private val MiniCorner = RoundedCornerShape(10.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,11 +78,29 @@ fun CheckInScreen() {
     val todayStr = today.toString()
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
-            TopAppBar(title = { Text("每日打卡") })
+            TopAppBar(
+                title = {
+                    Text(
+                        "每日打卡",
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 20.sp
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent
+                )
+            )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
+            FloatingActionButton(
+                onClick = { showAddDialog = true },
+                shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp)
+            ) {
                 Icon(Icons.Default.Add, contentDescription = "添加打卡任务")
             }
         }
@@ -90,21 +111,12 @@ fun CheckInScreen() {
                 .padding(paddingValues)
         ) {
             if (taskList.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "暂无打卡任务，点击右下角添加",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.outline
-                    )
-                }
+                EmptyHint()
             } else {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     items(taskList, key = { it.id }) { task ->
                         val records = recordMap[task.id].orEmpty()
@@ -128,6 +140,7 @@ fun CheckInScreen() {
                             }
                         )
                     }
+                    item { Spacer(modifier = Modifier.height(72.dp)) }
                 }
             }
 
@@ -162,6 +175,35 @@ fun CheckInScreen() {
 }
 
 @Composable
+private fun EmptyHint() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(
+                Icons.Default.CheckCircleOutline,
+                contentDescription = null,
+                modifier = Modifier.size(64.dp),
+                tint = MaterialTheme.colorScheme.outlineVariant
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "还没有打卡任务",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.outline
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "点击右下角 + 添加一个吧",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
+        }
+    }
+}
+
+@Composable
 fun CheckInTaskCard(
     task: CheckInTask,
     checkedDates: Set<String>,
@@ -175,71 +217,132 @@ fun CheckInTaskCard(
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = SoftCorner,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp)) {
+            // Top row: title + cycle badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = task.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = MiniCorner,
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ) {
                     Text(
-                        text = task.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        text = cycleLabel(task.cycleType),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        SuggestionChip(
-                            onClick = {},
-                            label = {
-                                Text(
-                                    text = cycleLabel(task.cycleType),
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            }
-                        )
-                        Text(
-                            text = "已打卡 ${checkedDates.size} 天",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            // Stats row
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    Icons.Default.EventAvailable,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Text(
+                    text = "已打卡 ${checkedDates.size} 天",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+            Spacer(modifier = Modifier.height(14.dp))
+
+            // Action row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
+            ) {
+                // Calendar button
+                TextButton(
+                    onClick = onShowCalendar,
+                    shape = SmallCorner,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Icon(
+                        Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("日历", fontSize = 13.sp)
                 }
 
+                Spacer(modifier = Modifier.width(4.dp))
+
+                // Delete button
+                TextButton(
+                    onClick = onDelete,
+                    shape = SmallCorner,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Icon(
+                        Icons.Default.DeleteOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("删除", fontSize = 13.sp)
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                // Check-in button
                 if (todayInCycle) {
                     FilledTonalButton(
                         onClick = onCheckIn,
                         enabled = !isCheckedToday,
-                        modifier = Modifier.height(36.dp)
+                        shape = SmallCorner,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+                        colors = if (isCheckedToday)
+                            ButtonDefaults.filledTonalButtonColors(
+                                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                disabledContentColor = MaterialTheme.colorScheme.outline
+                            )
+                        else ButtonDefaults.filledTonalButtonColors()
                     ) {
                         Icon(
                             imageVector = if (isCheckedToday) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
                             contentDescription = null,
                             modifier = Modifier.size(18.dp)
                         )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(text = if (isCheckedToday) "已打卡" else "打卡")
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (isCheckedToday) "已完成" else "打卡",
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp
+                        )
                     }
-                }
-
-                IconButton(onClick = onShowCalendar) {
-                    Icon(
-                        Icons.Default.CalendarMonth,
-                        contentDescription = "查看日历",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Default.Delete,
-                        contentDescription = "删除",
-                        tint = MaterialTheme.colorScheme.error
-                    )
                 }
             }
         }
@@ -255,65 +358,113 @@ fun AddCheckInTaskDialog(
     var title by remember { mutableStateOf("") }
     var cycleType by remember { mutableStateOf("DAILY") }
     var customDays by remember { mutableStateOf(setOf<Int>()) }
-    val cycleOptions = listOf("DAILY" to "每天", "WEEKDAY" to "工作日", "HOLIDAY" to "节假日", "CUSTOM" to "自定义")
+    val cycleOptions = listOf(
+        "DAILY" to "每天",
+        "WEEKDAY" to "工作日",
+        "HOLIDAY" to "节假日",
+        "CUSTOM" to "自定义"
+    )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("添加打卡任务") },
+        shape = SoftCorner,
+        containerColor = MaterialTheme.colorScheme.surface,
+        title = {
+            Text(
+                "新建打卡任务",
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 20.sp
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = { Text("输入任务名称...") },
+                    placeholder = { Text("输入任务名称") },
                     modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
+                    singleLine = true,
+                    shape = SmallCorner,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
                 )
 
-                Text("打卡周期", style = MaterialTheme.typography.labelLarge)
+                Text(
+                    "打卡周期",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     cycleOptions.forEach { (value, label) ->
-                        FilterChip(
-                            selected = cycleType == value,
+                        val selected = cycleType == value
+                        Surface(
                             onClick = { cycleType = value },
-                            label = { Text(label, fontSize = 12.sp) }
-                        )
+                            shape = MiniCorner,
+                            color = if (selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 13.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                            )
+                        }
                     }
                 }
 
                 if (cycleType == "CUSTOM") {
-                    Text("选择每月打卡日", style = MaterialTheme.typography.labelLarge)
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(7),
-                        modifier = Modifier.height(180.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    Text(
+                        "选择每月打卡日",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Surface(
+                        shape = SmallCorner,
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                     ) {
-                        items((1..31).toList()) { day ->
-                            val selected = day in customDays
-                            Box(
-                                modifier = Modifier
-                                    .aspectRatio(1f)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant,
-                                        CircleShape
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(7),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items((1..31).toList()) { day ->
+                                val selected = day in customDays
+                                Box(
+                                    modifier = Modifier
+                                        .aspectRatio(1f)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.surface,
+                                            CircleShape
+                                        )
+                                        .clickable {
+                                            customDays = if (selected) customDays - day else customDays + day
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = day.toString(),
+                                        fontSize = 12.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    .clickable {
-                                        customDays = if (selected) customDays - day else customDays + day
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = day.toString(),
-                                    fontSize = 12.sp,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                }
                             }
                         }
                     }
@@ -333,11 +484,16 @@ fun AddCheckInTaskDialog(
                         )
                     }
                 },
-                enabled = title.isNotBlank() && (cycleType != "CUSTOM" || customDays.isNotEmpty())
+                enabled = title.isNotBlank() && (cycleType != "CUSTOM" || customDays.isNotEmpty()),
+                shape = SmallCorner,
+                contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
             ) { Text("确定") }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("取消") }
+            TextButton(
+                onClick = onDismiss,
+                shape = SmallCorner
+            ) { Text("取消") }
         }
     )
 }
@@ -367,20 +523,42 @@ fun TaskCalendarDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = SoftCorner,
+        containerColor = MaterialTheme.colorScheme.surface,
         title = {
             Column {
-                Text("$taskTitle - 打卡日历")
                 Text(
-                    text = "已打卡 ${checkedDates.size} 天",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    taskTitle,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp
                 )
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Default.EventAvailable,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "已打卡 ${checkedDates.size} 天",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         },
         text = {
             Column {
+                // Month navigation
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(SmallCorner)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                        .padding(horizontal = 4.dp, vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -388,47 +566,65 @@ fun TaskCalendarDialog(
                         coroutineScope.launch {
                             state.animateScrollToMonth(state.firstVisibleMonth.yearMonth.minusMonths(1))
                         }
-                    }) { Icon(Icons.Default.ChevronLeft, contentDescription = "上个月") }
-
+                    }) {
+                        Icon(
+                            Icons.Default.ChevronLeft,
+                            contentDescription = "上个月",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     Text(
-                        text = "${visibleMonth.yearMonth.year}年 ${visibleMonth.yearMonth.month.number}月",
+                        text = "${visibleMonth.yearMonth.year}年${visibleMonth.yearMonth.month.number}月",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
-
                     IconButton(onClick = {
                         coroutineScope.launch {
                             state.animateScrollToMonth(state.firstVisibleMonth.yearMonth.plusMonths(1))
                         }
-                    }) { Icon(Icons.Default.ChevronRight, contentDescription = "下个月") }
+                    }) {
+                        Icon(
+                            Icons.Default.ChevronRight,
+                            contentDescription = "下个月",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Day of week header
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    listOf("一", "二", "三", "四", "五", "六", "日").forEach { name ->
+                        Text(
+                            text = name,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Center,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                // Calendar grid
                 HorizontalCalendar(
                     modifier = Modifier.fillMaxWidth(),
                     state = state,
                     dayContent = { day ->
                         CalendarDayCell(day = day, checkedDates = checkedDates, today = today)
                     },
-                    monthHeader = {
-                        Row(modifier = Modifier.fillMaxWidth()) {
-                            val dayNames = listOf("一", "二", "三", "四", "五", "六", "日")
-                            dayNames.forEach { name ->
-                                Text(
-                                    text = name,
-                                    modifier = Modifier.weight(1f),
-                                    textAlign = TextAlign.Center,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
+                    monthHeader = { /* handled above */ }
                 )
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("关闭") }
+            TextButton(
+                onClick = onDismiss,
+                shape = SmallCorner
+            ) { Text("关闭") }
         }
     )
 }
@@ -450,16 +646,18 @@ fun CalendarDayCell(
             .padding(2.dp)
             .background(
                 color = when {
-                    isChecked -> MaterialTheme.colorScheme.primaryContainer
-                    isToday -> MaterialTheme.colorScheme.secondaryContainer
+                    isChecked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    isToday -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
                     else -> Color.Transparent
                 },
-                shape = MaterialTheme.shapes.small
+                shape = MiniCorner
             )
-            .border(
-                width = if (isToday && !isChecked) 1.dp else 0.dp,
-                color = if (isToday && !isChecked) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = MaterialTheme.shapes.small
+            .then(
+                if (isToday && !isChecked) Modifier.border(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f),
+                    shape = MiniCorner
+                ) else Modifier
             ),
         contentAlignment = Alignment.Center
     ) {
@@ -472,19 +670,20 @@ fun CalendarDayCell(
                 fontSize = 13.sp,
                 color = when (day.position) {
                     DayPosition.MonthDate -> when {
-                        isChecked -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> Color.Unspecified
+                        isChecked -> MaterialTheme.colorScheme.primary
+                        isToday -> MaterialTheme.colorScheme.tertiary
+                        else -> MaterialTheme.colorScheme.onSurface
                     }
-                    else -> MaterialTheme.colorScheme.outline
+                    else -> MaterialTheme.colorScheme.outlineVariant
                 },
-                fontWeight = if (isToday || isChecked) FontWeight.Bold else FontWeight.Normal
+                fontWeight = if (isToday || isChecked) FontWeight.SemiBold else FontWeight.Normal
             )
             if (isChecked && isCurrentMonth) {
-                Icon(
-                    imageVector = Icons.Default.Check,
-                    contentDescription = "已打卡",
-                    modifier = Modifier.size(10.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                Spacer(modifier = Modifier.height(1.dp))
+                Box(
+                    modifier = Modifier
+                        .size(5.dp)
+                        .background(MaterialTheme.colorScheme.primary, CircleShape)
                 )
             }
         }
@@ -516,7 +715,6 @@ private fun isCheckInDay(task: CheckInTask, dateStr: String): Boolean {
 
 private fun isChineseHoliday(date: LocalDate): Boolean {
     val holidays = setOf(
-        // 2025
         "2025-01-01", "2025-01-28", "2025-01-29", "2025-01-30", "2025-01-31",
         "2025-02-01", "2025-02-02", "2025-02-03", "2025-02-04",
         "2025-04-04", "2025-04-05", "2025-04-06",
@@ -524,7 +722,6 @@ private fun isChineseHoliday(date: LocalDate): Boolean {
         "2025-05-31", "2025-06-01", "2025-06-02",
         "2025-10-01", "2025-10-02", "2025-10-03", "2025-10-04", "2025-10-05",
         "2025-10-06", "2025-10-07",
-        // 2026
         "2026-01-01", "2026-01-02",
         "2026-02-16", "2026-02-17", "2026-02-18", "2026-02-19",
         "2026-02-20", "2026-02-21", "2026-02-22",

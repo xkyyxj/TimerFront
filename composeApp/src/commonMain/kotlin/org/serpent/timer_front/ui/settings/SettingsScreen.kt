@@ -29,6 +29,8 @@ fun SettingsScreen(
     onLogout: () -> Unit
 ) {
     var showAppearanceDialog by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
+    var showFeedback by remember { mutableStateOf(false) }
     var isDarkMode by remember { mutableStateOf(SettingsFactory.isDarkMode()) }
     
     val themeColors = listOf(
@@ -43,6 +45,12 @@ fun SettingsScreen(
     var selectedColorHex by remember { 
         mutableStateOf(SettingsFactory.getThemeColor() ?: "FF6200EE") 
     }
+
+    if (showAbout) {
+        AboutScreen(onNavigateBack = { showAbout = false })
+    } else if (showFeedback) {
+        FeedbackScreen(onNavigateBack = { showFeedback = false })
+    } else {
 
     Scaffold(
         topBar = {
@@ -112,7 +120,7 @@ fun SettingsScreen(
                     SettingItem(
                         icon = Icons.Default.Feedback,
                         title = "用户反馈",
-                        onClick = { /* TODO */ }
+                        onClick = { showFeedback = true }
                     )
                 }
                 item {
@@ -120,7 +128,7 @@ fun SettingsScreen(
                         icon = Icons.Default.Info,
                         title = "关于",
                         subtitle = "版本 1.0.0",
-                        onClick = { /* TODO */ }
+                        onClick = { showAbout = true }
                     )
                 }
 
@@ -205,6 +213,7 @@ fun SettingsScreen(
                 )
             }
         }
+    }
     }
 }
 
