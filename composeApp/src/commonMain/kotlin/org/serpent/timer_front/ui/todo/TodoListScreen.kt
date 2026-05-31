@@ -19,6 +19,7 @@ import org.serpent.timer_front.todo.impl.TodoServiceImpl
 import org.serpent.timer_front.todo.entity.Todo
 import org.serpent.timer_front.notification.NotificationManager
 import kotlinx.coroutines.launch
+import org.serpent.timer_front.ui.common.DraggableFloatingActionButton
 import org.serpent.timer_front.ui.common.Loading
 import kotlin.time.Clock;
 
@@ -87,16 +88,15 @@ fun TodoListScreen(
                 }
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "添加待办")
-            }
-        }
     ) { paddingValues ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+        ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
                 .padding(16.dp)
         ) {
             if (todoList.isEmpty()) {
@@ -200,6 +200,16 @@ fun TodoListScreen(
         // Loading 浮层
         if (isLoading) {
             Loading()
+        }
+
+        DraggableFloatingActionButton(
+            onClick = { showAddDialog = true },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "添加待办")
+        }
         }
     }
 }

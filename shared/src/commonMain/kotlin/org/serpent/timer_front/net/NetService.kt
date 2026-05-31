@@ -4,9 +4,11 @@ import io.ktor.client.*
 import io.ktor.client.call.*
 import io.ktor.client.plugins.contentnegotiation.*
 import io.ktor.client.request.*
+import io.ktor.client.request.forms.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.serialization.kotlinx.json.*
+import io.ktor.utils.io.*
 import kotlinx.serialization.json.Json
 import org.serpent.timer_front.common.constant.ConstantValue
 import org.serpent.timer_front.setting.SettingsFactory
@@ -93,5 +95,30 @@ object NetService {
                 header(HttpHeaders.Authorization, "Bearer $authToken")
             }
         }.bodyAsText()
+    }
+
+    /**
+     * 发送 Multipart 文件上传请求
+     * @param url 请求地址
+     * @param fileBytes 文件字节数组
+     * @param fileName 文件名
+     * @param fieldName 表单字段名
+     * @return 返回反序列化后的对象
+     */
+    suspend inline fun <reified T> postMultipart(
+        url: String,
+        fileBytes: ByteArray,
+        fileName: String,
+        fieldName: String = "file"
+    ): T {
+        return client.submitFormWithBinaryData(
+            url = ConstantValue.BASE_URL + url,
+            formData = formData {
+                append(fieldName, fileBytes, Headers.build {
+                    append(HttpHeaders.ContentType, "image/*")
+                    append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
+                })
+            }
+        ).body()
     }
 }

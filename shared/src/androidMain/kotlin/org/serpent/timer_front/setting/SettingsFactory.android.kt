@@ -36,4 +36,12 @@ actual object SettingsFactory {
     actual fun getThemeColor(): String? {
         return settings.getStringOrNull("THEME_COLOR")
     }
+
+    actual fun saveAvatarUrl(url: String) {
+        settings.putString("AVATAR_URL", url)
+    }
+
+    actual fun getAvatarUrl(): String? {
+        return settings.getStringOrNull("AVATAR_URL")
+    }
 }

@@ -14,4 +14,8 @@ expect object SettingsFactory {
     fun isDarkMode(): Boolean
     fun saveThemeColor(colorHex: String)
     fun getThemeColor(): String?
+
+    // 头像URL
+    fun saveAvatarUrl(url: String)
+    fun getAvatarUrl(): String?
 }

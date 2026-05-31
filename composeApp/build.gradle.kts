@@ -1,5 +1,6 @@
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
@@ -22,10 +23,12 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.activity.compose)
+            implementation(libs.androidx.appcompat)
             implementation(libs.androidx.material)
             implementation(libs.androidx.material.icons)
             implementation(libs.ktor.client.android)
             implementation(libs.androidx.icons.extend)
+            implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -38,6 +41,7 @@ kotlin {
             implementation(libs.androidx.lifecycle.runtimeCompose)
             implementation(libs.calendar.compose)
             implementation(libs.kotlinx.datetime)
+            implementation(libs.coil.compose)
             implementation(projects.shared)
         }
         commonTest.dependencies {
@@ -60,6 +64,17 @@ android {
         targetSdk = libs.versions.android.targetSdk.get().toInt()
         versionCode = 1
         versionName = "1.0"
+
+        val localProps = Properties()
+        val localPropsFile = rootProject.file("local.properties")
+        if (localPropsFile.exists()) {
+            localProps.load(localPropsFile.inputStream())
+        }
+        buildConfigField("String", "ALICLOUD_KEY_ID", "\"${localProps.getProperty("ALICLOUD_ACCESS_KEY_ID", "")}\"")
+        buildConfigField("String", "ALICLOUD_KEY_SECRET", "\"${localProps.getProperty("ALICLOUD_ACCESS_KEY_SECRET", "")}\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
     packaging {
         resources {

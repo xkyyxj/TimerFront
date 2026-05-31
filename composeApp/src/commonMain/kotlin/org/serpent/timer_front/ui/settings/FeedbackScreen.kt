@@ -3,6 +3,10 @@ package org.serpent.timer_front.ui.settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,13 +21,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.serpent.timer_front.feedback.entity.FeedbackDTO
+import org.serpent.timer_front.feedback.impl.FeedbackServiceImpl
 
 private val SoftCorner = RoundedCornerShape(20.dp)
 private val SmallCorner = RoundedCornerShape(14.dp)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun FeedbackScreen(
     onNavigateBack: () -> Unit
@@ -35,6 +40,7 @@ fun FeedbackScreen(
     var showSuccess by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
+    val feedbackService = remember { FeedbackServiceImpl() }
 
     val typeOptions = listOf(
         "BUG" to "问题反馈",
@@ -135,19 +141,49 @@ fun FeedbackScreen(
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    OutlinedTextField(
-                        value = feedbackText,
-                        onValueChange = { feedbackText = it },
-                        placeholder = { Text("请详细描述你遇到的问题或建议...") },
+                    val feedbackScrollState = rememberScrollState()
+                    LaunchedEffect(feedbackText) {
+                        feedbackScrollState.animateScrollTo(feedbackScrollState.maxValue)
+                    }
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 150.dp),
-                        shape = SmallCorner,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = MaterialTheme.colorScheme.primary,
-                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+                            .height(150.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.surface,
+                                shape = SmallCorner
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = SmallCorner
+                            )
+                            .verticalScroll(feedbackScrollState)
+                            .padding(16.dp)
+                    ) {
+                        BasicTextField(
+                            value = feedbackText,
+                            onValueChange = { if (it.length <= 500) feedbackText = it },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 118.dp),
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            decorationBox = { innerTextField ->
+                                Box {
+                                    if (feedbackText.isEmpty()) {
+                                        Text(
+                                            text = "请详细描述你遇到的问题或建议...",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            }
                         )
-                    )
+                    }
                     Text(
                         text = "${feedbackText.length} / 500",
                         style = MaterialTheme.typography.bodySmall,
@@ -167,7 +203,7 @@ fun FeedbackScreen(
                     )
                     OutlinedTextField(
                         value = contactInfo,
-                        onValueChange = { contactInfo = it },
+                        onValueChange = { if (it.length <= 40) contactInfo = it },
                         placeholder = { Text("手机号或邮箱，方便我们联系你") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
@@ -194,10 +230,24 @@ fun FeedbackScreen(
                         if (feedbackText.isNotBlank() && feedbackText.length <= 500) {
                             isSubmitting = true
                             scope.launch {
-                                // Simulate network request
-                                delay(800)
-                                isSubmitting = false
-                                showSuccess = true
+                                try {
+                                    val success = feedbackService.submitFeedback(
+                                        FeedbackDTO(
+                                            type = feedbackType,
+                                            content = feedbackText,
+                                            contactInfo = contactInfo.ifBlank { null }
+                                        )
+                                    )
+                                    isSubmitting = false
+                                    if (success) {
+                                        showSuccess = true
+                                    } else {
+                                        snackbarHostState.showSnackbar("提交失败，请稍后再试")
+                                    }
+                                } catch (e: Exception) {
+                                    isSubmitting = false
+                                    snackbarHostState.showSnackbar("网络异常，请检查网络连接")
+                                }
                             }
                         }
                     },

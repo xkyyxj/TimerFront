@@ -1,5 +1,8 @@
 package org.serpent.timer_front.ui.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,9 +18,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.serpent.timer_front.common.constant.ConstantValue
 import org.serpent.timer_front.setting.SettingsFactory
+import org.serpent.timer_front.user.userImpl.UserOperationImpl
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -31,7 +42,58 @@ fun SettingsScreen(
     var showAppearanceDialog by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showFeedback by remember { mutableStateOf(false) }
+    var showPrivacy by remember { mutableStateOf(false) }
     var isDarkMode by remember { mutableStateOf(SettingsFactory.isDarkMode()) }
+    var avatarUri by remember { mutableStateOf<Any?>(null) }
+    var avatarUrl by remember { mutableStateOf(SettingsFactory.getAvatarUrl()) }
+    var isUploadingAvatar by remember { mutableStateOf(false) }
+    var userId by remember { mutableStateOf<Long?>(null) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val userOperation = remember { UserOperationImpl() }
+
+    LaunchedEffect(Unit) {
+        try {
+            val info = userOperation.getUserInfo()
+            if (info != null) {
+                userId = info.userId
+                if (info.hasAvatar && info.userId != null) {
+                    val url = ConstantValue.BASE_URL + "/api/user/avatar/" + info.userId
+                    avatarUrl = url
+                    SettingsFactory.saveAvatarUrl(url)
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
+            avatarUri = uri
+            scope.launch {
+                isUploadingAvatar = true
+                try {
+                    val bytes = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri as Uri)?.use { it.readBytes() }
+                    }
+                    if (bytes != null) {
+                        val success = userOperation.uploadAvatar(bytes)
+                        if (success && userId != null) {
+                            // 加时间戳强制刷新 Coil 缓存
+                            val url = ConstantValue.BASE_URL + "/api/user/avatar/" + userId + "?t=" + System.currentTimeMillis()
+                            avatarUrl = url
+                            SettingsFactory.saveAvatarUrl(url)
+                        }
+                    }
+                } catch (_: Exception) {
+                } finally {
+                    isUploadingAvatar = false
+                }
+            }
+        }
+    }
     
     val themeColors = listOf(
         Color(0xFF6200EE), // Purple
@@ -50,6 +112,8 @@ fun SettingsScreen(
         AboutScreen(onNavigateBack = { showAbout = false })
     } else if (showFeedback) {
         FeedbackScreen(onNavigateBack = { showFeedback = false })
+    } else if (showPrivacy) {
+        PrivacyPolicyScreen(onNavigateBack = { showPrivacy = false })
     } else {
 
     Scaffold(
@@ -68,7 +132,14 @@ fun SettingsScreen(
             ) {
                 // 用户头像和信息
                 item {
-                    UserHeaderSection()
+                    UserHeaderSection(
+                        avatarUri = avatarUri,
+                        avatarUrl = avatarUrl,
+                        isUploading = isUploadingAvatar,
+                        onAvatarClick = {
+                            imagePickerLauncher.launch("image/*")
+                        }
+                    )
                 }
 
                 // 通用设置组
@@ -110,7 +181,7 @@ fun SettingsScreen(
                     SettingItem(
                         icon = Icons.Default.PrivacyTip,
                         title = "隐私政策",
-                        onClick = { /* TODO */ }
+                        onClick = { showPrivacy = true }
                     )
                 }
 
@@ -222,7 +293,12 @@ private fun colorToHex(color: Color): String {
 }
 
 @Composable
-fun UserHeaderSection() {
+fun UserHeaderSection(
+    avatarUri: Any? = null,
+    avatarUrl: String? = null,
+    isUploading: Boolean = false,
+    onAvatarClick: () -> Unit = {}
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -234,20 +310,56 @@ fun UserHeaderSection() {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 头像占位符
+            // 头像
             Box(
                 modifier = Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primary)
+                    .clickable(onClick = onAvatarClick),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    Icons.Default.Person,
-                    contentDescription = "头像",
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(40.dp)
-                )
+                val imageModel = avatarUri ?: avatarUrl
+                if (imageModel != null) {
+                    AsyncImage(
+                        model = imageModel,
+                        contentDescription = "头像",
+                        modifier = Modifier
+                            .size(64.dp)
+                            .clip(CircleShape),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        Icons.Default.Person,
+                        contentDescription = "头像",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+                if (isUploading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+                // 右下角相机图标
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surface),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Default.CameraAlt,
+                        contentDescription = "修改头像",
+                        modifier = Modifier.size(14.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.width(16.dp))

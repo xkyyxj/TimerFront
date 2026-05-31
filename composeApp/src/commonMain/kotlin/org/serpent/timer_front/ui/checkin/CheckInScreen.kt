@@ -36,6 +36,7 @@ import kotlinx.datetime.*
 import org.serpent.timer_front.checkin.entity.CheckInRecord
 import org.serpent.timer_front.checkin.entity.CheckInTask
 import org.serpent.timer_front.checkin.impl.CheckInServiceImpl
+import org.serpent.timer_front.ui.common.DraggableFloatingActionButton
 import org.serpent.timer_front.ui.common.Loading
 import kotlin.time.Clock;
 
@@ -93,17 +94,6 @@ fun CheckInScreen() {
                 )
             )
         },
-        floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showAddDialog = true },
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-                elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 3.dp)
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "添加打卡任务")
-            }
-        }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -145,6 +135,15 @@ fun CheckInScreen() {
             }
 
             if (isLoading) { Loading() }
+
+            DraggableFloatingActionButton(
+                onClick = { showAddDialog = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 16.dp, bottom = 16.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "添加打卡任务")
+            }
         }
 
         if (showAddDialog) {

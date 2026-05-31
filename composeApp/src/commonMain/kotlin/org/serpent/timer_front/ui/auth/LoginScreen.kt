@@ -9,6 +9,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.serpent.timer_front.auth.OneClickLoginHelper
+import org.serpent.timer_front.auth.OneClickLoginResult
 import org.serpent.timer_front.net.NetService
 import org.serpent.timer_front.user.entity.UserLoginDTO
 import org.serpent.timer_front.user.entity.LoginTokenResponseDTO
@@ -40,7 +42,7 @@ suspend fun loginOperation(phoneNumber: String, verifyCode: String): Boolean {
     return try {
         val response = NetService.post<CommonResponseDTO<LoginTokenResponseDTO>, UserLoginDTO>(
             url = url,
-            body = UserLoginDTO(phone = phoneNumber, verifyCode = verifyCode)
+            body = UserLoginDTO(phone = phoneNumber, verifyCode = verifyCode, loginType = 1)
         )
         val data = response.data
         if (response.code == "0" && data != null) {
@@ -53,6 +55,28 @@ suspend fun loginOperation(phoneNumber: String, verifyCode: String): Boolean {
         }
     } catch (e: Exception) {
         println("登录异常: ${e.message}")
+        false
+    }
+}
+
+suspend fun loginWithOneClickToken(verifyToken: String): Boolean {
+    val url = "/api/auth/login"
+    return try {
+        val response = NetService.post<CommonResponseDTO<LoginTokenResponseDTO>, UserLoginDTO>(
+            url = url,
+            body = UserLoginDTO(verifyCode = verifyToken, loginType = 2)
+        )
+        val data = response.data
+        if (response.code == "0" && data != null) {
+            SettingsFactory.saveToken(data.token)
+            println("一键登录成功并已保存 Token ${data.token}")
+            true
+        } else {
+            println("一键登录失败: ${response.message}")
+            false
+        }
+    } catch (e: Exception) {
+        println("一键登录异常: ${e.message}")
         false
     }
 }
@@ -88,6 +112,63 @@ fun LoginScreen(
                     style = MaterialTheme.typography.headlineLarge,
                     modifier = Modifier.padding(bottom = 32.dp)
                 )
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            isLoading = true
+                            try {
+                                val result = OneClickLoginHelper.startOneClickLogin(
+                                    privacyPolicyUrl = "https://example.com/privacy"
+                                )
+                                when (result) {
+                                    is OneClickLoginResult.Success -> {
+                                        val success = loginWithOneClickToken(result.verifyToken)
+                                        if (success) {
+                                            onLoginSuccess()
+                                        } else {
+                                            snackbarHostState.showSnackbar("一键登录失败，请使用验证码登录")
+                                        }
+                                    }
+                                    is OneClickLoginResult.Failed -> {
+                                        snackbarHostState.showSnackbar("一键登录不可用: ${result.message}")
+                                    }
+                                    is OneClickLoginResult.Cancelled -> {
+                                        snackbarHostState.showSnackbar("已取消一键登录")
+                                    }
+                                    is OneClickLoginResult.FallbackToSms -> {
+                                        snackbarHostState.showSnackbar("当前网络不支持一键登录，请使用验证码")
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar("一键登录异常: ${e.message}")
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(50.dp)
+                ) {
+                    Text("本机号码一键登录")
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "或",
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f))
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 OutlinedTextField(
                     value = phoneNumber,

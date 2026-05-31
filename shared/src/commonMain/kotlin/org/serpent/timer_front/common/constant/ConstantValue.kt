@@ -15,4 +15,13 @@ object ConstantValue {
 
     const val LOGIN_VERIFY = "/api/auth/verify";
 
+    // 提交反馈
+    const val SUBMIT_FEEDBACK = "/api/feedback"
+
+    // 上传头像
+    const val UPLOAD_AVATAR = "/api/user/avatar"
+
+    // 获取用户信息
+    const val GET_USER_INFO = "/api/user/me"
+
 }
