@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6C63FF"/>
+      <stop offset="100%" style="stop-color:#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:0.95"/>
+      <stop offset="100%" style="stop-color:#E0E7FF;stop-opacity:0.9"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="240" fill="url(#bgGrad)" filter="url(#shadow)"/>
+
+  <!-- Outer ring -->
+  <circle cx="256" cy="266" r="150" fill="none" stroke="url(#ringGrad)" stroke-width="14" stroke-linecap="round"
+    stroke-dasharray="840 942" transform="rotate(-90 256 266)"/>
+
+  <!-- Tick marks -->
+  <g stroke="#fff" stroke-width="3" stroke-linecap="round" opacity="0.5">
+    <line x1="256" y1="116" x2="256" y2="130"/>
+    <line x1="256" y1="402" x2="256" y2="416"/>
+    <line x1="106" y1="266" x2="120" y2="266"/>
+    <line x1="392" y1="266" x2="406" y2="266"/>
+    <line x1="150" y1="160" x2="160" y2="170"/>
+    <line x1="352" y1="362" x2="362" y2="372"/>
+    <line x1="362" y1="160" x2="352" y2="170"/>
+    <line x1="160" y1="362" x2="150" y2="372"/>
+  </g>
+
+  <!-- Center dot -->
+  <circle cx="256" cy="266" r="10" fill="#fff"/>
+
+  <!-- Minute hand -->
+  <line x1="256" y1="266" x2="256" y2="155" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- Hour hand -->
+  <line x1="256" y1="266" x2="330" y2="220" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+
+  <!-- Timer button (top) -->
+  <rect x="232" y="80" width="48" height="24" rx="12" fill="#fff" opacity="0.9"/>
+  <circle cx="256" cy="80" r="8" fill="none" stroke="#fff" stroke-width="4"/>
+
+  <!-- Text: TIMER -->
+  <text x="256" y="460" text-anchor="middle" font-family="Arial, Helvetica, sans-serif"
+    font-size="42" font-weight="bold" fill="#fff" letter-spacing="8">TIMER</text>
+</svg>
